@@ -682,7 +682,7 @@ a,button,input,select,label,summary,[role="link"]{touch-action:manipulation}
   /* Liste */
   var list=document.getElementById('cities'), more=document.getElementById('more'), search=document.getElementById('city-search');
   var showAll=false, sel=null, TOP=6;
-  var TVOED=['Krankenhaus (TVöD-K)','Pflege- und Betreuungseinrichtung (TVöD-B)','Kita / Sozial- und Erziehungsdienst (TVöD SuE)','Kommunalverwaltung (TVöD-V)','Entsorgung / Stadtreinigung (TVöD-E)','Sparkasse (TVöD-S)','Flughafen (TVöD-F)','Bundesverwaltung (TVöD Bund)','Ausbildung im öffentlichen Dienst (TVAöD)','Anderer Tarifvertrag (z. B. TV-L, TV-N, TV-V)','Nicht im öffentlichen Dienst / weiß nicht'];
+  var ROLLEN=['Unterstützer*in','Im öffentlichen Dienst beschäftigt','Studi'], OED=ROLLEN[1];
   var open=null, thanks={};
   function esc(s){return String(s).replace(/[&<>"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]})}
   function shareData(c,pledged){
@@ -724,9 +724,9 @@ a,button,input,select,label,summary,[role="link"]{touch-action:manipulation}
             '<label class="pf"><span>Name</span><input id="pf-name" name="name" autocomplete="name" placeholder="z. B. Alex Schmidt" required></label>'+
             '<label class="pf"><span>E-Mail</span><input id="pf-mail" name="email" type="email" autocomplete="email" spellcheck="false" autocapitalize="off" placeholder="du@beispiel.de" required></label>'+
           '</div>'+
-          '<label class="pf"><span>Wo bist du im TVöD angestellt?</span><select id="pf-tvoed" name="tvoed" required><option value="">Bitte wählen</option>'+TVOED.map(function(o){return '<option>'+o+'</option>'}).join('')+'</select></label>'+
-          '<label class="pf"><span>Betrieb / Arbeitgeber <em>(optional)</em></span><input id="pf-betrieb" name="betrieb" autocomplete="organization" placeholder="z. B. Uniklinik, Stadtreinigung, Kita-Eigenbetrieb"></label>'+
-          '<label class="pf-check"><input type="checkbox" id="pf-ok" required> Ich bin einverstanden, dass ihr meine Angaben speichert, um mich zu Aktionen in '+c.n+' und in meinem Bereich zu informieren. Widerruf jederzeit möglich, Details in der Datenschutzerklärung.</label>'+
+          '<label class="pf"><span>Ich bin …</span><select id="pf-rolle" name="rolle" required><option value="">Bitte wählen</option>'+ROLLEN.map(function(o){return '<option>'+o+'</option>'}).join('')+'</select></label>'+
+          '<label class="pf pf-betrieb" hidden><span>Betrieb / Arbeitgeber <em>(optional)</em></span><input id="pf-betrieb" name="betrieb" autocomplete="organization" placeholder="z. B. Uniklinik, Stadtreinigung, Kita-Eigenbetrieb"></label>'+
+          '<label class="pf-check"><input type="checkbox" id="pf-ok" required> Ich bin einverstanden, dass ihr meine Angaben speichert, um mich zu Aktionen in '+c.n+' zu informieren. Widerruf jederzeit möglich, Details in der Datenschutzerklärung.</label>'+
           '<div class="pf-acts"><button type="submit" class="pf-send">Versprechen abgeben</button><button type="button" class="pf-cancel" data-cancel="1">Abbrechen</button></div>'+
           '<span class="note" id="pf-note" role="status" hidden></span>'+
         '</form>';
@@ -769,16 +769,19 @@ a,button,input,select,label,summary,[role="link"]{touch-action:manipulation}
     sel=id; open=(mine===id)?null:(open===id?null:id); render();
     var nm=document.getElementById('pf-name'); if(nm)nm.focus();
   });
+  list.addEventListener('change',function(e){
+    if(e.target.name!=='rolle')return; var f=e.target.closest('form'), b=f&&f.querySelector('.pf-betrieb'); if(b)b.hidden=e.target.value!==OED;
+  });
   list.addEventListener('submit',function(e){
     var f=e.target.closest('[data-pform]'); if(!f)return; e.preventDefault();
     var id=f.getAttribute('data-pform'), note=document.getElementById('pf-note');
-    var name=document.getElementById('pf-name').value.trim(), mail=document.getElementById('pf-mail').value.trim(), tv=document.getElementById('pf-tvoed').value, ok=document.getElementById('pf-ok').checked;
-    var err=!name?'Bitte gib deinen Namen ein.':!/^\S+@\S+\.\S+$/.test(mail)?'Bitte gib eine gültige E-Mail-Adresse ein.':!tv?'Bitte wähl aus, wo du angestellt bist.':!ok?'Bitte bestätige die Einwilligung.':'';
+    var name=document.getElementById('pf-name').value.trim(), mail=document.getElementById('pf-mail').value.trim(), tv=document.getElementById('pf-rolle').value, ok=document.getElementById('pf-ok').checked;
+    var err=!name?'Bitte gib deinen Namen ein.':!/^\S+@\S+\.\S+$/.test(mail)?'Bitte gib eine gültige E-Mail-Adresse ein.':!tv?'Bitte wähl aus, ob du Unterstützer*in, im öffentlichen Dienst beschäftigt oder Studi bist.':!ok?'Bitte bestätige die Einwilligung.':'';
     var $=function(k){return document.getElementById('pf-'+k)};
-    var bad=!name?$('name'):!/^\S+@\S+\.\S+$/.test(mail)?$('mail'):!tv?$('tvoed'):!ok?$('ok'):null;
-    ['name','mail','tvoed','ok'].forEach(function(k){$(k).removeAttribute('aria-invalid')});
+    var bad=!name?$('name'):!/^\S+@\S+\.\S+$/.test(mail)?$('mail'):!tv?$('rolle'):!ok?$('ok'):null;
+    ['name','mail','rolle','ok'].forEach(function(k){$(k).removeAttribute('aria-invalid')});
     if(err){note.hidden=false;note.textContent=err;bad.setAttribute('aria-invalid','true');bad.setAttribute('aria-describedby','pf-note');bad.focus();return}
-    /* Vorschau: Angaben werden nicht gespeichert. Hier später an den Server schicken (Name, E-Mail, TVöD-Bereich, Betrieb, Stadt). */
+    /* Vorschau: Angaben werden nicht gespeichert. Hier später an den Server schicken (Name, E-Mail, Rolle, Betrieb, Stadt). */
     C.forEach(function(c){if(c.id===mine)c.c-=1;if(c.id===id)c.c+=1});
     mine=id; open=null; thanks[id]=name.split(' ')[0];
     try{localStorage.setItem('wsz-pledge',id)}catch(err2){}
