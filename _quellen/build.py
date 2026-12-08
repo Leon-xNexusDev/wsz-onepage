@@ -21,7 +21,7 @@ import os, re, shutil
 ROOT = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(ROOT)
 SITE = 'https://leon-xnexusdev.github.io/wsz-onepage/'   # bei eigener Domain ändern (auch og:url/og:image im Template)
-IMG = {'LOGO': 'logo.webp', 'CROWD1': 'demo-verdi.jpg', 'CROWD2': 'demo-blockade.jpg'}
+IMG = {'LOGO': 'logo.webp', 'CROWD1': 'demo-verdi.jpg', 'CROWD2': 'demo-blockade.jpg', 'HERO': 'demo-es-reicht.jpg'}
 
 
 def fmt(n):

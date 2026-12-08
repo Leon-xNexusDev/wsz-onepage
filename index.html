@@ -424,7 +424,7 @@ a,button,input,select,label,summary,[role="link"]{touch-action:manipulation}
 
 <main id="start">
   <section class="hero">
-    <div class="photo" style="background-image:url('img/demo-blockade.jpg')">
+    <div class="photo" style="background-image:url('img/demo-es-reicht.jpg');background-position:center 62%">
       <div class="bgslot" data-vimeo-bg="909677587" aria-hidden="true"></div>
       <a class="vid-cta" href="#teaser" id="to-teaser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>Teaser mit Ton</a>
       
@@ -602,8 +602,19 @@ a,button,input,select,label,summary,[role="link"]{touch-action:manipulation}
   var C=[
     {n:'Dresden',echt:1,lon:13.74,lat:51.05,tp:'',c:0,side:'r'},
     {n:'Magdeburg',echt:1,lon:11.63,lat:52.13,tp:'',c:0,side:'r'},
+    {n:'Berlin',echt:1,lon:13.40,lat:52.52,tp:'',c:0,side:'r'},
+    {n:'Leipzig',echt:1,lon:12.37,lat:51.34,tp:'',c:0,side:'r'},
+    {n:'Köln',echt:1,lon:6.96,lat:50.94,tp:'',c:0,side:'r'},
+    {n:'Frankfurt a.M.',echt:1,id:'frankfurt',lon:8.68,lat:50.11,tp:'',c:0,side:'r'},
+    {n:'Stuttgart',echt:1,lon:9.18,lat:48.78,tp:'',c:0,side:'r'},
+    {n:'Bremen',echt:1,lon:8.80,lat:53.08,tp:'',c:0,side:'l'},
+    {n:'Freiburg',echt:1,lon:7.85,lat:47.99,tp:'',c:0,side:'r'},
+    {n:'Göttingen',echt:1,lon:9.93,lat:51.54,tp:'',c:0,side:'r'},
+    {n:'Lüneburg',echt:1,lon:10.41,lat:53.25,tp:'',c:0,side:'r'},
+    {n:'Mannheim',echt:1,lon:8.47,lat:49.49,tp:'',c:0,side:'r'},
+    {n:'Jena',echt:1,lon:11.59,lat:50.93,tp:'',c:0,side:'b'}
   ];
-  C.forEach(function(c){c.id=c.n.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue')});
+  C.forEach(function(c){c.id=c.id||c.n.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue')});
   C.sort(function(a,b){return b.c-a.c||a.n.localeCompare(b.n,'de')});
 
   var mine=null; try{mine=localStorage.getItem('wsz-pledge')}catch(e){}
