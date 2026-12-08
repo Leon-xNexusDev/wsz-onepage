@@ -320,6 +320,7 @@ footer a:hover{text-decoration:underline}
 .pf-send{font-family:var(--display);font-weight:700;font-size:17px;padding:12px 16px 10px;background:var(--hot);color:#fff;border:0;cursor:pointer}
 .pf-send:hover{background:var(--berry)}
 .pf-cancel{font:inherit;font-size:14px;font-weight:600;background:transparent;color:#c9cdee;border:0;cursor:pointer;text-decoration:underline}
+.del-row{margin:12px 0 0}.del-row .pf-cancel{padding:0}
 @media (max-width:560px){.pf-row{grid-template-columns:1fr}}
 
 /* ===== Video + Einwilligung ===== */
@@ -692,8 +693,8 @@ a,button,input,select,label,summary,[role="link"]{touch-action:manipulation}
   /* Liste */
   var list=document.getElementById('cities'), more=document.getElementById('more'), search=document.getElementById('city-search');
   var showAll=false, sel=null, TOP=6;
-  var ROLLEN=['Unterstützer*in','Im öffentlichen Dienst beschäftigt','Studi'], OED=ROLLEN[1];
-  var open=null, thanks={};
+  var ROLLEN=['Unterstützende','Im öffentlichen Dienst beschäftigt','Studierende'], OED=ROLLEN[1];
+  var open=null, thanks={}, gone=null;
   function esc(s){return String(s).replace(/[&<>"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]})}
   function shareData(c,pledged){
     var url=location.href.split('#')[0]+'#versprechen';
@@ -742,7 +743,8 @@ a,button,input,select,label,summary,[role="link"]{touch-action:manipulation}
         '</form>';
       } else {
         if(isMine&&thanks[c.id]) h+='<span class="note">Danke, '+esc(thanks[c.id])+'. Du bist für '+c.n+' eingetragen. Wir schreiben dir, wenn es losgeht.</span>';
-        if(isMine) h+=shareHTML(c,true,'Schick es an deine Kolleg*innen:');
+        if(isMine) h+=shareHTML(c,true,'Schick es an deine Kolleg*innen:')+'<p class="del-row"><button type="button" class="pf-cancel" data-del="'+c.id+'">Versprechen löschen</button></p>';
+        else if(gone===c.id) h+='<span class="note" role="status">Dein Versprechen für '+c.n+' ist gelöscht.</span>';
         if(DRAFT)h+='<span class="meta">Nächste Aktion: [Datum, Zeit] <span class="ph dark">Platzhalter</span></span>'+
           '<div class="chips"><a href="#versprechen">Instagram @wsz_'+c.id+'</a><a href="#versprechen">Telegram</a><a href="#versprechen">Pressekontakt</a></div>';
       }
@@ -774,6 +776,8 @@ a,button,input,select,label,summary,[role="link"]{touch-action:manipulation}
   }
   list.addEventListener('click',function(e){
     if(e.target.closest('[data-cancel]')){open=null;render();return}
+    var d=e.target.closest('[data-del]');
+    if(d){var did=d.getAttribute('data-del');C.forEach(function(c){if(c.id===did)c.c=Math.max(0,c.c-1)});mine=null;gone=did;delete thanks[did];try{localStorage.removeItem('wsz-pledge')}catch(err3){}render();return}
     var b=e.target.closest('[data-go]'); if(!b)return;
     var id=b.getAttribute('data-go');
     sel=id; open=(mine===id)?null:(open===id?null:id); render();
@@ -786,14 +790,14 @@ a,button,input,select,label,summary,[role="link"]{touch-action:manipulation}
     var f=e.target.closest('[data-pform]'); if(!f)return; e.preventDefault();
     var id=f.getAttribute('data-pform'), note=document.getElementById('pf-note');
     var name=document.getElementById('pf-name').value.trim(), mail=document.getElementById('pf-mail').value.trim(), tv=document.getElementById('pf-rolle').value, ok=document.getElementById('pf-ok').checked;
-    var err=!name?'Bitte gib deinen Namen ein.':!/^\S+@\S+\.\S+$/.test(mail)?'Bitte gib eine gültige E-Mail-Adresse ein.':!tv?'Bitte wähl aus, ob du Unterstützer*in, im öffentlichen Dienst beschäftigt oder Studi bist.':!ok?'Bitte bestätige die Einwilligung.':'';
+    var err=!name?'Bitte gib deinen Namen ein.':!/^\S+@\S+\.\S+$/.test(mail)?'Bitte gib eine gültige E-Mail-Adresse ein.':!tv?'Bitte wähl aus, was auf dich zutrifft.':!ok?'Bitte bestätige die Einwilligung.':'';
     var $=function(k){return document.getElementById('pf-'+k)};
     var bad=!name?$('name'):!/^\S+@\S+\.\S+$/.test(mail)?$('mail'):!tv?$('rolle'):!ok?$('ok'):null;
     ['name','mail','rolle','ok'].forEach(function(k){$(k).removeAttribute('aria-invalid')});
     if(err){note.hidden=false;note.textContent=err;bad.setAttribute('aria-invalid','true');bad.setAttribute('aria-describedby','pf-note');bad.focus();return}
     /* Vorschau: Angaben werden nicht gespeichert. Hier später an den Server schicken (Name, E-Mail, Rolle, Betrieb, Stadt). */
     C.forEach(function(c){if(c.id===mine)c.c-=1;if(c.id===id)c.c+=1});
-    mine=id; open=null; thanks[id]=name.split(' ')[0];
+    mine=id; open=null; gone=null; thanks[id]=name.split(' ')[0];
     try{localStorage.setItem('wsz-pledge',id)}catch(err2){}
     render();
   });
