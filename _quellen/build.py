@@ -16,11 +16,14 @@ Was bearbeitest du wo? (alles in _quellen/template.html)
   - Material: <!--mat:material/DATEI-->…<!--/mat--> erscheint öffentlich erst, wenn die Datei im Repo liegt
   - Platzhalter-Markierungen: <span class="ph">…</span> – öffentlich automatisch entfernt
 """
-import os, re, shutil
+import json, os, re, shutil
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(ROOT)
 SITE = 'https://leon-xnexusdev.github.io/wsz-onepage/'   # bei eigener Domain ändern (auch og:url/og:image im Template)
+# Adresse des Versprechen-Servers (_server/). Leer = kein Server: öffentlich steht dann
+# „Zusagen sind bald möglich“ statt des Formulars. Mit Reverse Proxy auf demselben Server: '/api/'
+API_URL = ''
 IMG = {'LOGO': 'logo.webp', 'CROWD1': 'demo-verdi.jpg', 'CROWD2': 'demo-blockade.jpg', 'HERO': 'demo-es-reicht.jpg'}
 
 
@@ -38,6 +41,7 @@ def render(tpl, draft):
     data = '\n'.join(lines)
     t = t[:a] + data + t[z:]
     total = sum(int(x) for x in re.findall(r",c:(\d+),side:", data))
+    t = t.replace('{{API}}', json.dumps('' if draft else API_URL))
     t = t.replace('{{TOTAL}}', fmt(total)).replace('{{TOTAL_HIDDEN}}', '' if total else ' hidden')
     if draft:
         t = re.sub(r'<!--/?(entwurf|matsec|mat:[^>]*)-->', '', t).replace('<!--/mat-->', '')
@@ -87,8 +91,14 @@ def build():
     tpl = open(os.path.join(ROOT, 'template.html')).read()
     for fn, draft in (('index.html', False), ('entwurf.html', True)):
         open(os.path.join(REPO, fn), 'w').write(wrap(assets(render(tpl, draft)), draft))
-    n = len(re.findall(r"\{n:'[^']*',echt:1", tpl))
-    print(f'ok – index.html (öffentlich, {n} echte Städte) und entwurf.html gebaut')
+    staedte = []
+    for m in re.finditer(r"\{n:'([^']*)',echt:1(?:,id:'([^']*)')?", tpl):
+        n, cid = m.group(1), m.group(2) or m.group(1).lower().replace('ä', 'ae').replace('ö', 'oe').replace('ü', 'ue')
+        staedte.append({'id': cid, 'n': n})
+    with open(os.path.join(REPO, '_server', 'staedte.json'), 'w') as f:
+        json.dump(staedte, f, ensure_ascii=False, indent=1)
+    n = len(staedte)
+    print(f'ok – index.html (öffentlich, {n} echte Städte), entwurf.html und _server/staedte.json gebaut' + ('' if API_URL else ' – ohne Server (API_URL leer)')+'')
 
 
 if __name__ == '__main__':

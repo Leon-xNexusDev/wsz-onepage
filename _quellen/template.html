@@ -314,7 +314,12 @@ footer a:hover{text-decoration:underline}
 .pf-send{font-family:var(--display);font-weight:700;font-size:17px;padding:12px 16px 10px;background:var(--hot);color:#fff;border:0;cursor:pointer}
 .pf-send:hover{background:var(--berry)}
 .pf-cancel{font:inherit;font-size:14px;font-weight:600;background:transparent;color:#c9cdee;border:0;cursor:pointer;text-decoration:underline}
-.del-row{margin:12px 0 0}.del-row .pf-cancel{padding:0}
+.del-row{margin:12px 0 0}.del-row .pf-cancel,.done .small .pf-cancel{padding:0}
+.delform{margin-top:14px}.delform .small{font-size:14px;color:#c9cdee;margin:0}
+.done,.soon{display:grid;gap:10px}.done p,.soon p{color:#d7dbf5;margin:0}.done .small{font-size:14px;color:#c9cdee}
+.done .badge{justify-self:start;font-family:var(--display);font-weight:800;font-size:18px;background:#f0de3a;color:var(--navy);padding:10px 14px 8px}
+.switch-note{font-size:14px;color:#f0de3a;font-weight:600;margin:0}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 @media (max-width:560px){.pf-row{grid-template-columns:1fr}}
 
 /* ===== Video + Einwilligung ===== */
@@ -600,7 +605,12 @@ a,button,input,select,label,summary,[role="link"]{touch-action:manipulation}
 
   <section class="wrap">
     <div class="legal" id="impressum"><div class="legalbox"><h3>Impressum <span class="ph">Platzhalter</span></h3><p>Angaben gemäß § 5 DDG folgen, sobald die rechtliche Trägerschaft geklärt ist: verantwortliche Person bzw. Organisation, ladungsfähige Anschrift, Kontakt.</p></div></div>
-    <div class="legal" id="datenschutz"><div class="legalbox"><h3>Datenschutz <span class="ph">Platzhalter</span></h3><p>Die Datenschutzerklärung folgt. Sie muss mindestens Verantwortliche, Zweck und Rechtsgrundlage der Versprechen-Daten, Speicherdauer, Hosting und Betroffenenrechte abdecken sowie die Einbettung des Vimeo-Videos.</p></div></div>
+    <div class="legal" id="datenschutz"><div class="legalbox"><h3>Datenschutz <span class="ph">Entwurf, rechtlich prüfen</span></h3>
+      <p><strong>Verantwortlich:</strong> [Name, Anschrift, E-Mail]</p>
+      <p><strong>Hosting:</strong> Die Seite liegt auf einem eigenen Server bei [Anbieter, Standort]. Beim Aufruf werden technisch notwendige Daten (IP-Adresse, Zeitpunkt, aufgerufene Seite) in Server-Logs verarbeitet. Schriften liegen auf unserem Server, es gibt keine Verbindung zu Google.</p>
+      <p><strong>Video (Vimeo):</strong> Unser Teaser liegt bei Vimeo (Vimeo.com Inc., USA). Er wird erst geladen, wenn du „Videos erlauben“ wählst oder auf „Video abspielen“ klickst. Erst dann wird deine IP-Adresse an Vimeo übertragen. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG). Deine Auswahl speichern wir nur in deinem Browser, ändern kannst du sie unten über „Video-Einstellungen“.</p>
+      <p><strong>Protestversprechen:</strong> Wir speichern Name, E-Mail-Adresse, Stadt, ob du im öffentlichen Dienst beschäftigt, Studierende*r oder Unterstützende*r bist, und optional deinen Betrieb. Zweck: dich zu Aktionen in deiner Stadt zu informieren und die Zahl der Zusagen pro Stadt zu zeigen. Angezeigt wird nur die Anzahl, nie Namen. Nach dem Absenden bekommst du eine Mail mit Bestätigungslink. Erst mit dem Klick zählt die Zusage, unbestätigte Angaben löschen wir nach 48 Stunden. Löschen kannst du jederzeit über den Link in der Mail oder über „Versprechen löschen“ auf dieser Seite. Deine IP-Adresse speichern wir nicht. Gegen Spam wird sie nur gehasht im Arbeitsspeicher geprüft und nach spätestens einer Stunde verworfen. Rechtsgrundlage ist deine Einwilligung. Speicherdauer: [z. B. bis Kampagnenende oder Widerruf]. Keine Weitergabe an Dritte.</p>
+      <p><strong>Deine Rechte:</strong> Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit, Widerruf und Beschwerde bei einer Aufsichtsbehörde. Schreib dafür an [E-Mail].</p></div></div>
   </section>
 </main>
 
@@ -659,8 +669,22 @@ a,button,input,select,label,summary,[role="link"]{touch-action:manipulation}
   C.forEach(function(c){c.id=c.id||c.n.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue')});
   C.sort(function(a,b){return b.c-a.c||a.n.localeCompare(b.n,'de')});
 
-  var mine=null; try{mine=localStorage.getItem('wsz-pledge')}catch(e){}
-  C.forEach(function(c){if(c.id===mine)c.c+=1});
+  /* Server für die Zusagen (_server/). Leer = keiner: im Entwurf Simulation, öffentlich „bald möglich“. */
+  var API={{API}};
+  var KEY='wsz-pledge'+(DRAFT?'-entwurf':''), PKEY='wsz-pending'+(DRAFT?'-entwurf':'');
+  function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+  function byId(id){return C.filter(function(c){return c.id===id})[0]}
+  var mine=(DRAFT||API)?ls(KEY):null; if(mine&&!byId(mine))mine=null;
+  if(mine&&DRAFT)byId(mine).c+=1;
+  var pending=null; try{pending=JSON.parse(ls(PKEY)||'null')}catch(e){}
+  if(pending&&(!byId(pending.id)||Date.now()-pending.t>48*3600e3)){pending=null;ls(PKEY,null)}
+  var confirmed=null, m0=API&&/[?&]bestaetigt=([a-z]+)/.exec(location.search);
+  if(m0&&byId(m0[1])){mine=confirmed=m0[1];ls(KEY,mine);pending=null;ls(PKEY,null);try{history.replaceState(null,'',location.pathname+'#versprechen')}catch(e){}}
+  function post(path,data){
+    return fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+      .then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw j;return j})},
+            function(){throw {fehler:'Keine Verbindung. Bitte prüf dein Internet und versuch es nochmal.'}});
+  }
 
   var totalEl=document.getElementById('total');
   function renderTotal(){var n=C.reduce(function(s,c){return s+c.c},0);totalEl.textContent=fmt(n);totalEl.parentNode.hidden=!n}
@@ -685,7 +709,7 @@ a,button,input,select,label,summary,[role="link"]{touch-action:manipulation}
   var list=document.getElementById('cities'), more=document.getElementById('more'), search=document.getElementById('city-search');
   var showAll=false, sel=null, TOP=6;
   var ROLLEN=['Unterstützende','Im öffentlichen Dienst beschäftigt','Studierende'], OED=ROLLEN[1];
-  var open=null, thanks={}, gone=null;
+  var open=null, thanks={}, gone={}, delAsk=null;
   function esc(s){return String(s).replace(/[&<>"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]})}
   function shareData(c,pledged){
     var url=location.href.split('#')[0]+'#versprechen';
@@ -711,6 +735,38 @@ a,button,input,select,label,summary,[role="link"]{touch-action:manipulation}
       var fb=function(){u.hidden=false;var r=document.createRange();r.selectNodeContents(u);var sel=getSelection();sel.removeAllRanges();sel.addRange(r)};
       try{navigator.clipboard.writeText(s2.url+'\n\n'+s2.text).then(ok,fb)}catch(x){fb()}}
   });
+  function formHTML(c){
+    if(!API&&!DRAFT)return '<div class="soon"><p class="pf-title">Zusagen sind bald möglich.</p><p>Wir schalten das Protestversprechen in Kürze frei. Bis dahin kannst du die Seite schon an Kolleg*innen schicken.</p></div>';
+    var sw=(mine&&mine!==c.id)?'<p class="switch-note">Du hast bisher für '+byId(mine).n+' zugesagt. Mit dem Absenden wechselst du nach '+c.n+'.</p>':'';
+    return '<form class="pform" data-pform="'+c.id+'" novalidate>'+
+      '<p class="pf-title">Dein Versprechen für '+c.n+'</p>'+sw+
+      '<div class="pf-row">'+
+        '<label class="pf"><span>Name</span><input id="pf-name" name="name" autocomplete="name" placeholder="z. B. Alex Schmidt" required></label>'+
+        '<label class="pf"><span>E-Mail</span><input id="pf-mail" name="email" type="email" autocomplete="email" spellcheck="false" autocapitalize="off" placeholder="du@beispiel.de" required></label>'+
+      '</div>'+
+      '<label class="pf"><span>Ich bin …</span><select id="pf-rolle" name="rolle" required><option value="">Bitte wählen</option>'+ROLLEN.map(function(o){return '<option>'+o+'</option>'}).join('')+'</select></label>'+
+      '<label class="pf pf-betrieb" hidden><span>Betrieb / Arbeitgeber <em>(optional)</em></span><input id="pf-betrieb" name="betrieb" autocomplete="organization" placeholder="z. B. Uniklinik, Stadtreinigung, Kita-Eigenbetrieb"></label>'+
+      '<div class="hp" aria-hidden="true"><label>Webseite <input id="pf-web" name="website" tabindex="-1" autocomplete="off"></label></div>'+
+      '<label class="pf-check"><input type="checkbox" id="pf-ok" required> <span>Ich bin einverstanden, dass ihr meine Angaben speichert, um mich zu Aktionen in '+c.n+' zu informieren. Widerruf jederzeit möglich, Details im Abschnitt <a href="#datenschutz">Datenschutz</a>.</span></label>'+
+      '<div class="pf-acts"><button type="submit" class="pf-send">Versprechen abgeben</button><button type="button" class="pf-cancel" data-cancel="1">Abbrechen</button></div>'+
+      '<span class="note" id="pf-note" role="status" hidden></span>'+
+    '</form>';
+  }
+  function delHTML(c){
+    if(delAsk!==c.id)return '<p class="del-row"><button type="button" class="pf-cancel" data-del="'+c.id+'">Versprechen löschen</button></p>';
+    return '<form class="pform delform" data-delform="'+c.id+'" novalidate>'+
+      '<p class="pf-title">Versprechen löschen</p>'+
+      '<p class="small">Gib die E-Mail-Adresse ein, mit der du zugesagt hast. Wir schicken dir einen Link, mit dem du deine Angaben löschst.</p>'+
+      '<label class="pf"><span>E-Mail</span><input id="pf-delmail" name="email" type="email" autocomplete="email" spellcheck="false" autocapitalize="off" required></label>'+
+      '<div class="hp" aria-hidden="true"><label>Webseite <input id="pf-delweb" name="website" tabindex="-1" autocomplete="off"></label></div>'+
+      '<div class="pf-acts"><button type="submit" class="pf-send">Link zum Löschen schicken</button><button type="button" class="pf-cancel" data-delcancel="1">Abbrechen</button></div>'+
+      '<span class="note" id="pf-delnote" role="status" hidden></span>'+
+    '</form>';
+  }
+  function forget(id,how){
+    if(how==='demo'&&byId(id))byId(id).c=Math.max(0,byId(id).c-1);
+    mine=null; confirmed=null; ls(KEY,null); delete thanks[id]; delAsk=null; gone={}; gone[id]=how; render();
+  }
   function itemHTML(c,i){
     var isMine=c.id===mine;
     var h='<span class="rk">'+(i+1)+'</span>'+
@@ -720,22 +776,14 @@ a,button,input,select,label,summary,[role="link"]{touch-action:manipulation}
     if(c.id===sel){
       h+='<div class="detail">';
       if(open===c.id&&!isMine){
-        h+='<form class="pform" data-pform="'+c.id+'" novalidate>'+
-          '<p class="pf-title">Dein Versprechen für '+c.n+'</p>'+
-          '<div class="pf-row">'+
-            '<label class="pf"><span>Name</span><input id="pf-name" name="name" autocomplete="name" placeholder="z. B. Alex Schmidt" required></label>'+
-            '<label class="pf"><span>E-Mail</span><input id="pf-mail" name="email" type="email" autocomplete="email" spellcheck="false" autocapitalize="off" placeholder="du@beispiel.de" required></label>'+
-          '</div>'+
-          '<label class="pf"><span>Ich bin …</span><select id="pf-rolle" name="rolle" required><option value="">Bitte wählen</option>'+ROLLEN.map(function(o){return '<option>'+o+'</option>'}).join('')+'</select></label>'+
-          '<label class="pf pf-betrieb" hidden><span>Betrieb / Arbeitgeber <em>(optional)</em></span><input id="pf-betrieb" name="betrieb" autocomplete="organization" placeholder="z. B. Uniklinik, Stadtreinigung, Kita-Eigenbetrieb"></label>'+
-          '<label class="pf-check"><input type="checkbox" id="pf-ok" required> Ich bin einverstanden, dass ihr meine Angaben speichert, um mich zu Aktionen in '+c.n+' zu informieren. Widerruf jederzeit möglich, Details in der Datenschutzerklärung.</label>'+
-          '<div class="pf-acts"><button type="submit" class="pf-send">Versprechen abgeben</button><button type="button" class="pf-cancel" data-cancel="1">Abbrechen</button></div>'+
-          '<span class="note" id="pf-note" role="status" hidden></span>'+
-        '</form>';
+        h+=formHTML(c);
+      } else if(pending&&pending.id===c.id&&!isMine){
+        h+='<div class="done"><span class="badge">Fast geschafft</span><p>Wir haben dir eine Mail geschickt. Erst wenn du den Link darin anklickst, zählt dein Versprechen für '+c.n+'.</p><p class="small">Keine Mail da? Schau im Spam-Ordner nach. Doch nicht dabei? Dann klick den Link nicht an, unbestätigte Angaben löschen wir nach 48 Stunden. <button type="button" class="pf-cancel" data-unpend="1">Zurücksetzen</button></p></div>';
       } else {
-        if(isMine&&thanks[c.id]) h+='<span class="note">Danke, '+esc(thanks[c.id])+'. Du bist für '+c.n+' eingetragen. Wir schreiben dir, wenn es losgeht.</span>';
-        if(isMine) h+=shareHTML(c,true,'Schick es an deine Kolleg*innen:')+'<p class="del-row"><button type="button" class="pf-cancel" data-del="'+c.id+'">Versprechen löschen</button></p>';
-        else if(gone===c.id) h+='<span class="note" role="status">Dein Versprechen für '+c.n+' ist gelöscht.</span>';
+        if(isMine&&confirmed===c.id) h+='<span class="note" role="status">Bestätigt. Dein Versprechen für '+c.n+' zählt jetzt. Wir schreiben dir, wenn es losgeht.</span>';
+        else if(isMine&&thanks[c.id]) h+='<span class="note">Danke, '+esc(thanks[c.id])+'. Du bist für '+c.n+' eingetragen. Wir schreiben dir, wenn es losgeht.</span>';
+        if(isMine) h+=shareHTML(c,true,'Schick es an deine Kolleg*innen:')+delHTML(c);
+        else if(gone[c.id]) h+='<span class="note" role="status">'+(gone[c.id]==='mail'?'Wir haben dir einen Link zum Löschen geschickt. Sobald du ihn anklickst, sind deine Angaben weg.':'Dein Versprechen für '+c.n+' ist gelöscht.')+'</span>';
         if(DRAFT)h+='<span class="meta">Nächste Aktion: [Datum, Zeit] <span class="ph dark">Platzhalter</span></span>'+
           '<div class="chips"><a href="#versprechen">Instagram @wsz_'+c.id+'</a><a href="#versprechen">Telegram</a><a href="#versprechen">Pressekontakt</a></div>';
       }
@@ -768,7 +816,10 @@ a,button,input,select,label,summary,[role="link"]{touch-action:manipulation}
   list.addEventListener('click',function(e){
     if(e.target.closest('[data-cancel]')){open=null;render();return}
     var d=e.target.closest('[data-del]');
-    if(d){var did=d.getAttribute('data-del');C.forEach(function(c){if(c.id===did)c.c=Math.max(0,c.c-1)});mine=null;gone=did;delete thanks[did];try{localStorage.removeItem('wsz-pledge')}catch(err3){}render();return}
+    if(d){var did=d.getAttribute('data-del');if(!API){forget(did,'demo');return}
+      delAsk=did;render();var dm=document.getElementById('pf-delmail');if(dm)dm.focus();return}
+    if(e.target.closest('[data-delcancel]')){delAsk=null;render();return}
+    if(e.target.closest('[data-unpend]')){pending=null;ls(PKEY,null);render();return}
     var b=e.target.closest('[data-go]'); if(!b)return;
     var id=b.getAttribute('data-go');
     sel=id; open=(mine===id)?null:(open===id?null:id); render();
@@ -786,17 +837,33 @@ a,button,input,select,label,summary,[role="link"]{touch-action:manipulation}
     var bad=!name?$('name'):!/^\S+@\S+\.\S+$/.test(mail)?$('mail'):!tv?$('rolle'):!ok?$('ok'):null;
     ['name','mail','rolle','ok'].forEach(function(k){$(k).removeAttribute('aria-invalid')});
     if(err){note.hidden=false;note.textContent=err;bad.setAttribute('aria-invalid','true');bad.setAttribute('aria-describedby','pf-note');bad.focus();return}
-    /* Vorschau: Angaben werden nicht gespeichert. Hier später an den Server schicken (Name, E-Mail, Rolle, Betrieb, Stadt). */
-    C.forEach(function(c){if(c.id===mine)c.c-=1;if(c.id===id)c.c+=1});
-    mine=id; open=null; gone=null; thanks[id]=name.split(' ')[0];
-    try{localStorage.setItem('wsz-pledge',id)}catch(err2){}
-    render();
+    var done=function(){C.forEach(function(c){if(c.id===mine)c.c=Math.max(0,c.c-1);if(c.id===id)c.c+=1});mine=id;ls(KEY,id);thanks[id]=name.split(' ')[0];open=null;gone={};render()};
+    if(!API){done();return}   /* Entwurf: nur Simulation, nichts wird gespeichert */
+    var btn=f.querySelector('.pf-send'), label=btn.textContent; btn.disabled=true; btn.textContent='Wird gesendet…'; note.hidden=true;
+    post('versprechen',{stadt:id,name:name,email:mail,rolle:tv,betrieb:tv===OED?$('betrieb').value.trim():'',website:$('web').value,einwilligung:true}).then(function(){
+      pending={id:id,t:Date.now()}; ls(PKEY,JSON.stringify(pending)); open=null; gone={}; render();
+    },function(er){
+      btn.disabled=false; btn.textContent=label; note.hidden=false; note.textContent=(er&&er.fehler)||'Das hat nicht geklappt. Bitte versuch es nochmal.';
+      var fld=er&&er.feld&&$(er.feld); if(fld){fld.setAttribute('aria-invalid','true');fld.focus()}
+    });
   });
+  list.addEventListener('submit',function(e){
+    var f=e.target.closest('[data-delform]'); if(!f)return; e.preventDefault();
+    var id=f.getAttribute('data-delform'), m=document.getElementById('pf-delmail'), note=document.getElementById('pf-delnote'), mail=m.value.trim();
+    if(!/^\S+@\S+\.\S+$/.test(mail)){note.hidden=false;note.textContent='Bitte gib eine gültige E-Mail-Adresse ein.';m.setAttribute('aria-invalid','true');m.setAttribute('aria-describedby','pf-delnote');m.focus();return}
+    var btn=f.querySelector('.pf-send'),label=btn.textContent; btn.disabled=true; btn.textContent='Wird gesendet…';
+    post('loeschen',{email:mail,website:document.getElementById('pf-delweb').value}).then(function(){forget(id,'mail')},
+      function(er){btn.disabled=false;btn.textContent=label;note.hidden=false;note.textContent=(er&&er.fehler)||'Das hat nicht geklappt. Bitte versuch es nochmal.'});
+  });
+  if(API)fetch(API+'zahlen').then(function(r){return r.ok?r.json():null}).then(function(z){
+    if(!z||!z.staedte)return; C.forEach(function(c){c.c=z.staedte[c.id]||0}); render();
+  }).catch(function(){});
   more.addEventListener('click',function(){showAll=!showAll;render()});
   search.addEventListener('input',render);
 
-  sel=mine||'dresden';
+  sel=mine||(pending&&pending.id)||'dresden';
   render();
+  if(confirmed){var cl0=document.getElementById('ci-'+confirmed);if(cl0)cl0.scrollIntoView({block:'center'})}
 })();
 
 (function(){
